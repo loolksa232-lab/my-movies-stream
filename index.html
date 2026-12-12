@@ -13,6 +13,7 @@
             background-color: #000;
             overflow: hidden;
             position: relative;
+            font-family: system-ui, -apple-system, sans-serif;
         }
         video {
             position: absolute;
@@ -20,123 +21,220 @@
             left: 0;
             width: 100%;
             height: 100%;
-            object-fit: contain; /* غيّرها إلى cover إذا أردت ملء الشاشة بالكامل */
+            object-fit: contain;
             display: none;
         }
         video.active {
             display: block;
         }
+        .status-bar {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .status-bar select, .status-bar button {
+            background: #1f1f1f;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
     </style>
 </head>
 <body>
 
-    <video id="player1" class="active" autoplay controls playsinline preload="auto"></video>
-    <video id="player2" playsinline preload="auto"></video>
+    <div class="status-bar">
+        <span id="qualityInfo">المصدر الحالي: MP4 (1080p)</span>
+        <select id="qualitySelect" title="اختيار الجودة">
+            <option value="auto">تلقائي (حسب المصدر)</option>
+            <option value="720">تفضيل 720p (إن وُجد)</option>
+        </select>
+        <button id="nextBtn" type="button">التالي</button>
+    </div>
+
+    <video id="player1" class="active" controls playsinline preload="auto"></video>
+    <video id="player2" playsinline preload="metadata"></video>
 
     <script>
-        // روابط ملفات MP4 المباشرة للأفلام
-        const videos = [
-            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Eb2a.2ablny.VIU.WEB-DL.1080p.mp4",
-            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/El.Bar.El.Tany.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Eshtibak.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/From.A.To.B.VIU.WEB-DL.1080p.mp4",
-            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Haz.Sa3eed.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Kalby.Dalely.VIU.WEB-DL.1080p.mp4",
-            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/KarKar.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Microphone.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Mido.Mashakel.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Saye3.Ba7r.VIU.WEB-DL.1080p.mp4",
-            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Balash.Tebosny.VIU.WEB-DL.1080p.mp4"
+        // كل عنصر يدعم رابطاً واحداً أو عدة جودات (مثل 720p و 1080p)
+        const movies = [
+            { title: "Eb2a 2ablny", sources: { "1080": "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Eb2a.2ablny.VIU.WEB-DL.1080p.mp4" } },
+            { title: "El Bar El Tany", sources: { "1080": "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/El.Bar.El.Tany.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Eshtibak", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Eshtibak.VIU.WEB-DL.1080p.mp4" } },
+            { title: "From A To B", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/From.A.To.B.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Haz Sa3eed", sources: { "1080": "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Haz.Sa3eed.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Kalby Dalely", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Kalby.Dalely.VIU.WEB-DL.1080p.mp4" } },
+            { title: "KarKar", sources: { "1080": "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/KarKar.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Microphone", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Microphone.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Mido Mashakel", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Mido.Mashakel.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Saye3 Ba7r", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Saye3.Ba7r.VIU.WEB-DL.1080p.mp4" } },
+            { title: "Balash Tebosny", sources: { "1080": "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Balash.Tebosny.VIU.WEB-DL.1080p.mp4" } }
         ];
 
-        let shuffledQueue = [];
-        let queuePosition = 0;
-        let lastPlayedUrl = null;
-        let activePlayer = document.getElementById('player1');
-        let nextPlayer = document.getElementById('player2');
+        const player1 = document.getElementById('player1');
+        const player2 = document.getElementById('player2');
+        const qualitySelect = document.getElementById('qualitySelect');
+        const qualityInfo = document.getElementById('qualityInfo');
+        const nextBtn = document.getElementById('nextBtn');
 
-        function shuffleArray(array) {
-            const copy = [...array];
-            for (let i = copy.length - 1; i > 0; i--) {
+        let activePlayer = player1;
+        let nextPlayer = player2;
+        let queue = [];
+        let index = 0;
+        let lastTitle = null;
+        let consecutiveErrors = 0;
+
+        function shuffle(list) {
+            const arr = [...list];
+            for (let i = arr.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
+                [arr[i], arr[j]] = [arr[j], arr[i]];
             }
-            return copy;
+            return arr;
         }
 
-        function buildNextQueue(avoidUrl = null) {
-            let nextQueue = shuffleArray(videos);
-            if (avoidUrl && nextQueue.length > 1 && nextQueue[0] === avoidUrl) {
-                const swapIndex = 1 + Math.floor(Math.random() * (nextQueue.length - 1));
-                [nextQueue[0], nextQueue[swapIndex]] = [nextQueue[swapIndex], nextQueue[0]];
+        function buildQueue(avoidTitle = null) {
+            const nextList = shuffle(movies);
+            if (avoidTitle && nextList.length > 1 && nextList[0].title === avoidTitle) {
+                const swapIdx = 1 + Math.floor(Math.random() * (nextList.length - 1));
+                [nextList[0], nextList[swapIdx]] = [nextList[swapIdx], nextList[0]];
             }
-            return nextQueue;
+            return nextList;
         }
 
-        function initShuffleCycle() {
-            shuffledQueue = buildNextQueue(lastPlayedUrl);
-            queuePosition = 0;
+        function resolveMovieSource(movie) {
+            const mode = qualitySelect.value;
+            if (mode === "720" && movie.sources["720"]) {
+                return { url: movie.sources["720"], quality: "720p" };
+            }
+            if (movie.sources["1080"]) {
+                return { url: movie.sources["1080"], quality: "1080p" };
+            }
+            const firstKey = Object.keys(movie.sources)[0];
+            return { url: movie.sources[firstKey], quality: firstKey + "p" };
         }
 
-        function getUpcomingUrl() {
-            if (queuePosition + 1 < shuffledQueue.length) {
-                return shuffledQueue[queuePosition + 1];
+        function getUpcomingMovie() {
+            if (index + 1 < queue.length) {
+                return queue[index + 1];
             }
-            const currentLast = shuffledQueue[shuffledQueue.length - 1];
-            return buildNextQueue(currentLast)[0];
+            const lastInQueue = queue[queue.length - 1];
+            return buildQueue(lastInQueue.title)[0];
         }
 
         function preloadNext() {
-            nextPlayer.src = getUpcomingUrl();
-            nextPlayer.load();
+            const upcoming = getUpcomingMovie();
+            const chosen = resolveMovieSource(upcoming);
+            nextPlayer.preload = "metadata";
+            nextPlayer.src = chosen.url;
         }
 
-        function startPlayback() {
-            lastPlayedUrl = shuffledQueue[queuePosition];
-            activePlayer.muted = false;
-            activePlayer.volume = 1.0;
-            activePlayer.play().catch(error => {
-                console.log("تم منع التشغيل التلقائي:", error);
-            });
+        async function playCurrent(currentTime = 0) {
+            const movie = queue[index];
+            const chosen = resolveMovieSource(movie);
+            lastTitle = movie.title;
+            qualityInfo.textContent = `الجودة الحالية: ${chosen.quality} — ${movie.title}`;
+
+            if (activePlayer.src !== chosen.url) {
+                activePlayer.src = chosen.url;
+            }
+            activePlayer.preload = "auto";
+            activePlayer.load();
+
+            if (currentTime > 0) {
+                activePlayer.addEventListener('loadedmetadata', function onMeta() {
+                    activePlayer.removeEventListener('loadedmetadata', onMeta);
+                    activePlayer.currentTime = Math.min(currentTime, activePlayer.duration || currentTime);
+                });
+            }
+
+            try {
+                activePlayer.muted = false;
+                activePlayer.volume = 1.0;
+                await activePlayer.play();
+                consecutiveErrors = 0;
+            } catch (err) {
+                // إذا منع المتصفح التشغيل التلقائي بالصوت، نبدأ صامتاً ثم نُظهر زر الصوت للمستخدم
+                try {
+                    activePlayer.muted = true;
+                    await activePlayer.play();
+                    qualityInfo.textContent += " (صامت تلقائياً - اضغط على الصوت)";
+                } catch (_) {
+                    // ينتظر تفاعل المستخدم مع المشغل
+                }
+            }
+
             preloadNext();
         }
 
-        function switchToNext() {
+        function advanceQueue() {
+            index++;
+            if (index >= queue.length) {
+                queue = buildQueue(lastTitle);
+                index = 0;
+            }
+        }
+
+        function switchToNext(fromError = false) {
+            if (fromError) {
+                consecutiveErrors++;
+                if (consecutiveErrors >= movies.length) {
+                    qualityInfo.textContent = "تعذر تشغيل الروابط حالياً (تحقق من الاتصال أو المصدر)";
+                    return;
+                }
+            }
+
             activePlayer.pause();
             activePlayer.classList.remove('active');
 
             const temp = activePlayer;
             activePlayer = nextPlayer;
             nextPlayer = temp;
+            nextPlayer.preload = "metadata";
 
-            queuePosition++;
-            if (queuePosition >= shuffledQueue.length) {
-                initShuffleCycle();
-            }
-
-            if (activePlayer.src !== shuffledQueue[queuePosition]) {
-                activePlayer.src = shuffledQueue[queuePosition];
-            }
-
+            advanceQueue();
             activePlayer.classList.add('active');
-            startPlayback();
+            playCurrent(0);
         }
 
-        [activePlayer, nextPlayer].forEach(p => {
+        [player1, player2].forEach(p => {
             p.addEventListener('ended', () => {
-                if (p === activePlayer) switchToNext();
+                if (p === activePlayer) {
+                    switchToNext(false);
+                }
             });
+
             p.addEventListener('error', () => {
                 if (p === activePlayer) {
-                    console.log("خطأ في تحميل الفيديو، جاري الانتقال للتالي...");
-                    switchToNext();
+                    switchToNext(true);
                 }
             });
         });
 
-        initShuffleCycle();
-        activePlayer.src = shuffledQueue[queuePosition];
-        startPlayback();
+        qualitySelect.addEventListener('change', () => {
+            const currentPos = activePlayer.currentTime || 0;
+            playCurrent(currentPos);
+            preloadNext();
+        });
+
+        nextBtn.addEventListener('click', () => {
+            switchToNext(false);
+        });
+
+        queue = buildQueue(null);
+        index = 0;
+        playCurrent(0);
     </script>
 
 </body>
