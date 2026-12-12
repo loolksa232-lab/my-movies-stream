@@ -3,178 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مشغل حلقات M3U8 متسلسل</title>
-    <!-- استدعاء مكتبة HLS.js لتشغيل روابط m3u8 على جميع المتصفحات -->
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <title>مشغل فيديو مستمر</title>
     <style>
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background-color: #121212;
-            color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
+        body, html {
             margin: 0;
-        }
-        .player-container {
+            padding: 0;
             width: 100%;
-            max-width: 800px;
-            background: #1e1e1e;
-            border-radius: 10px;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
         }
         video {
             width: 100%;
-            aspect-ratio: 16 / 9;
-            background: #000;
-            display: block;
-        }
-        .controls-info {
-            padding: 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #333;
-        }
-        .playlist {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-        .playlist li {
-            padding: 12px 15px;
-            border-bottom: 1px solid #2a2a2a;
-            cursor: pointer;
-            transition: background 0.2s;
-            display: flex;
-            justify-content: space-between;
-        }
-        .playlist li:hover {
-            background: #2c2c2c;
-        }
-        .playlist li.active {
-            background: #e50914;
-            font-weight: bold;
-        }
-        button {
-            background: #333;
-            color: white;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        button:hover {
-            background: #444;
+            height: 100%;
+            object-fit: contain; /* غيّرها إلى cover إذا أردت ملء الشاشة بالكامل */
         }
     </style>
 </head>
 <body>
 
-<div class="player-container">
-    <!-- عنصر الفيديو -->
-    <video id="videoPlayer" controls autoplay muted></video>
-    
-    <!-- شريط المعلومات والتحكم -->
-    <div class="controls-info">
-        <span id="currentTitle">جاري التحميل...</span>
-        <button onclick="playNext()">الحلقة التالية ⏭</button>
-    </div>
+    <video id="videoPlayer" autoplay controls playsinline></video>
 
-    <!-- قائمة الحلقات -->
-    <ul class="playlist" id="playlistUI"></ul>
-</div>
+    <script>
+        // ضع روابط ملفات MP4 المباشرة هنا
+        const videos = [
+            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Eb2a.2ablny.VIU.WEB-DL.1080p.mp4",
+            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/El.Bar.El.Tany.VIU.WEB-DL.1080p.mp4",
+            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Eshtibak.VIU.WEB-DL.1080p.mp4",
+            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/From.A.To.B.VIU.WEB-DL.1080p.mp4",
+            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Haz.Sa3eed.VIU.WEB-DL.1080p.mp4",
+            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Kalby.Dalely.VIU.WEB-DL.1080p.mp4",
+            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/KarKar.VIU.WEB-DL.1080p.mp4",
+            "https://dn601200.us.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Microphone.VIU.WEB-DL.1080p.mp4",
+            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Mido.Mashakel.VIU.WEB-DL.1080p.mp4",
+            "hhttps://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Saye3.Ba7r.VIU.WEB-DL.1080p.mp4",
+            "https://dn710201.ca.archive.org/0/items/Arabic.Movies.Collection.VIU.WEB-DL.1080p/Balash.Tebosny.VIU.WEB-DL.1080p.mp4",
+        ];
 
-<script>
-    // 1. ضع روابط الحلقات هنا بالترتيب
-    const episodes = [
-        {
-            title: "الحلقة 1",
-            url: "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8"
-        },
-        {
-            title: "الحلقة 2",
-            url: "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8" // استبدل برابط الحلقة الثانية
-        },
-        {
-            title: "الحلقة 3",
-            url: "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8" // استبدل برابط الحلقة الثالثة
-        }
-    ];
+        let currentIndex = 0;
+        const player = document.getElementById('videoPlayer');
 
-    const video = document.getElementById('videoPlayer');
-    const playlistUI = document.getElementById('playlistUI');
-    const currentTitle = document.getElementById('currentTitle');
-    
-    let currentIndex = 0;
-    let hls = null;
-
-    // 2. دالة تحميل وتشغيل الحلقة حسب رقمها في القائمة
-    function loadEpisode(index) {
-        currentIndex = index;
-        const episode = episodes[currentIndex];
-        currentTitle.textContent = "يعمل الآن: " + episode.title;
-        updatePlaylistUI();
-
-        // تدمير الجلسة السابقة لـ HLS لتجنب استهلاك الذاكرة
-        if (hls) {
-            hls.destroy();
-        }
-
-        if (Hls.isSupported()) {
-            hls = new Hls();
-            hls.loadSource(episode.url);
-            hls.attachMedia(video);
-            hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                video.play().catch(e => console.log("يتطلب تفاعل المستخدم للتشغيل بالصوت:", e));
-            });
-        } 
-        // دعم متصفح سفاري (Safari) المدمج
-        else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = episode.url;
-            video.addEventListener('loadedmetadata', function () {
-                video.play();
+        function playVideo(index) {
+            player.src = videos[index];
+            player.load();
+            player.play().catch(error => {
+                console.log("تم منع التشغيل التلقائي:", error);
             });
         }
-    }
 
-    // 3. الانتقال للحلقة التالية تلقائياً (وعند النهاية يعود للأولى)
-    function playNext() {
-        currentIndex = (currentIndex + 1) % episodes.length;
-        loadEpisode(currentIndex);
-    }
-
-    // 4. الاستماع لحدث انتهاء الفيديو لتشغيل الحلقة التالية فوراً
-    video.addEventListener('ended', function () {
-        playNext();
-    });
-
-    // 5. بناء وتحديث واجهة قائمة الحلقات
-    function renderPlaylist() {
-        playlistUI.innerHTML = '';
-        episodes.forEach((ep, index) => {
-            const li = document.createElement('li');
-            li.textContent = ep.title;
-            li.onclick = () => loadEpisode(index);
-            playlistUI.appendChild(li);
+        // الانتقال للفيديو التالي عند انتهاء الحالي
+        player.addEventListener('ended', () => {
+            currentIndex++;
+            // العودة لأول فيديو عند انتهاء القائمة
+            if (currentIndex >= videos.length) {
+                currentIndex = 0;
+            }
+            playVideo(currentIndex);
         });
-    }
 
-    function updatePlaylistUI() {
-        const items = playlistUI.getElementsByTagName('li');
-        for (let i = 0; i < items.length; i++) {
-            items[i].classList.toggle('active', i === currentIndex);
-        }
-    }
+        // تجاوز الفيديو تلقائياً في حال وجود رابط معطل
+        player.addEventListener('error', () => {
+            console.log("خطأ في تحميل الفيديو، جاري الانتقال للتالي...");
+            currentIndex = (currentIndex + 1) % videos.length;
+            playVideo(currentIndex);
+        });
 
-    // بدء التشغيل عند فتح الصفحة
-    renderPlaylist();
-    loadEpisode(0);
-</script>
+        // بدء تشغيل أول فيديو
+        playVideo(currentIndex);
+    </script>
 
 </body>
 </html>
